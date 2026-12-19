@@ -1,0 +1,21 @@
+[Unit]
+Description=My Home Electricity Usage (Tuya + SQLite + Dashboard)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/My-Home-Electricity-Usage
+Environment="PORT=8085"
+# Optional: uncomment to require HTTP Basic Auth on the dashboard & API
+# Environment="APP_USER=admin"
+# Environment="APP_PASSWORD=change-me-strong-password"
+ExecStart=/home/pi/My-Home-Electricity-Usage/.venv/bin/python /home/pi/My-Home-Electricity-Usage/run.py
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

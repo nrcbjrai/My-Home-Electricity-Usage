@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Home Electricity Usage</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Thai', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <!-- Header -->
+  <header class="bg-slate-900/90 border-b border-slate-800 sticky top-0 z-20 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="text-2xl">⚡</span>
+        <div>
+          <h1 class="font-bold text-lg leading-tight text-white">My Home Electricity Usage</h1>
+          <p id="headerStatus" class="text-xs text-slate-400">กำลังโหลดสถานะ...</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btnSyncNow" onclick="triggerSync()"
+          class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium transition">
+          Sync ตอนนี้
+        </button>
+        <div class="bg-slate-800 p-1 rounded-lg flex text-sm">
+          <button id="tabDashboard" onclick="switchTab('dashboard')"
+            class="px-3 py-1 rounded-md bg-sky-600 text-white font-medium transition">
+            แดชบอร์ด
+          </button>
+          <button id="tabSettings" onclick="switchTab('settings')"
+            class="px-3 py-1 rounded-md text-slate-300 hover:text-white transition">
+            ตั้งค่า
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-xl shadow-lg text-sm font-medium"></div>
+
+  <main class="max-w-7xl mx-auto px-4 py-6">
+    <!-- ==================== DASHBOARD VIEW ==================== -->
+    <section id="viewDashboard" class="space-y-6">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <div class="text-xs text-slate-400">กำลังไฟล่าสุด</div>
+          <div id="kpiPower" class="text-2xl font-bold text-amber-400 mt-1">- W</div>
+          <div id="kpiPowerChannels" class="text-xs text-slate-300 mt-0.5">A: - W | B: - W</div>
+          <div id="kpiVA" class="text-xs text-slate-400 mt-0.5">V: - | A: -</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <div class="text-xs text-slate-400">ใช้ไฟวันนี้</div>
+          <div id="kpiTodayKwh" class="text-2xl font-bold text-sky-400 mt-1">- kWh</div>
+          <div id="kpiTodayCost" class="text-xs text-emerald-400 mt-1">≈ - บาท</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <div class="text-xs text-slate-400">ใช้ไฟเดือนนี้</div>
+          <div id="kpiMonthKwh" class="text-2xl font-bold text-indigo-400 mt-1">- kWh</div>
+          <div id="kpiMonthCost" class="text-xs text-emerald-400 mt-1">≈ - บาท</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <div class="text-xs text-slate-400">อัตราค่าไฟที่ใช้อยู่</div>
+          <div id="kpiTariffMode" class="text-xl font-bold text-white mt-1">-</div>
+          <div id="kpiTariffDetail" class="text-xs text-slate-400 mt-1">-</div>
+        </div>
+      </div>
+
+      <!-- Controls Bar -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <!-- Row 1: Period + Date Navigation + Metric/Export -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5 bg-slate-800 p-1 rounded-xl text-sm">
+            <button data-period="day" onclick="setPeriod('day')" class="period-btn px-3 py-1.5 rounded-lg font-medium">รายวัน</button>
+            <button data-period="week" onclick="setPeriod('week')" class="period-btn px-3 py-1.5 rounded-lg font-medium">รายสัปดาห์</button>
+            <button data-period="month" onclick="setPeriod('month')" class="period-btn px-3 py-1.5 rounded-lg font-medium">รายเดือน</button>
+            <button data-period="year" onclick="setPeriod('year')" class="period-btn px-3 py-1.5 rounded-lg font-medium">รายปี</button>
+            <button data-period="custom" onclick="setPeriod('custom')" class="period-btn px-3 py-1.5 rounded-lg font-medium">กำหนดช่วงวัน</button>
+          </div>
+
+          <!-- Standard Date Navigator -->
+          <div id="singleDateNav" class="flex flex-wrap items-center gap-2">
+            <button onclick="shiftDate(-1)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm">◀ ก่อนหน้า</button>
+            <input id="datePicker" type="date" onchange="onDatePick()"
+              class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white" />
+            <button onclick="shiftDate(1)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm">ถัดไป ▶</button>
+            <button onclick="goToday()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm text-sky-400">วันนี้</button>
+          </div>
+
+          <!-- Custom Date Range Navigator -->
+          <div id="customRangeNav" class="hidden flex flex-wrap items-center gap-2 text-sm">
+            <span class="text-slate-400">จาก</span>
+            <input id="startDatePicker" type="date" onchange="loadUsage()"
+              class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white" />
+            <span class="text-slate-400">ถึง</span>
+            <input id="endDatePicker" type="date" onchange="loadUsage()"
+              class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white" />
+          </div>
+
+          <div class="flex items-center gap-2">
+            <select id="chartMetric" onchange="renderChart()"
+              class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white">
+              <option value="kwh">กราฟหน่วยไฟ (kWh)</option>
+              <option value="cost">กราฟค่าไฟ (บาท)</option>
+            </select>
+            <button onclick="exportCsv()"
+              class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm text-slate-200">
+              Export CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- Row 2: Channel Filter + Time-of-day Filter -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-400">Channel:</span>
+            <div class="flex flex-wrap items-center gap-1 bg-slate-800 p-1 rounded-xl text-xs sm:text-sm">
+              <button data-channel="all" onclick="setChannel('all')" class="channel-btn px-3 py-1 rounded-lg font-medium">รวม 2 Channel</button>
+              <button data-channel="split" onclick="setChannel('split')" class="channel-btn px-3 py-1 rounded-lg font-medium">แยกกราฟ 2 Channel</button>
+              <button id="btnChannelA" data-channel="a" onclick="setChannel('a')" class="channel-btn px-3 py-1 rounded-lg font-medium">Channel A</button>
+              <button id="btnChannelB" data-channel="b" onclick="setChannel('b')" class="channel-btn px-3 py-1 rounded-lg font-medium">Channel B</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+            <span class="text-slate-400">ช่วงเวลา:</span>
+            <select id="startHourFilter" onchange="loadUsage()"
+              class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-white"></select>
+            <span class="text-slate-400">ถึง</span>
+            <select id="endHourFilter" onchange="loadUsage()"
+              class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-white"></select>
+            <button onclick="resetHourFilter()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">ทั้งวัน</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Period Summary + Chart -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="periodTitle" class="text-lg font-semibold text-white">สรุปการใช้ไฟ</h2>
+            <p id="periodSubtitle" class="text-xs text-slate-400">-</p>
+          </div>
+          <div class="flex flex-wrap gap-3 text-sm">
+            <div class="bg-slate-800/80 px-3.5 py-2 rounded-xl">
+              <span class="text-slate-400 text-xs block">รวมหน่วยไฟ</span>
+              <span id="sumKwh" class="font-bold text-sky-400 text-base">0 kWh</span>
+            </div>
+            <div class="bg-slate-800/80 px-3.5 py-2 rounded-xl">
+              <span class="text-slate-400 text-xs block">ค่าไฟประมาณการ</span>
+              <span id="sumCost" class="font-bold text-emerald-400 text-base">0 บาท</span>
+            </div>
+            <div id="channelBreakdownBox" class="bg-slate-800/80 px-3.5 py-2 rounded-xl">
+              <span class="text-slate-400 text-xs block">แยกตาม Channel</span>
+              <span id="sumChannels" class="font-medium text-xs text-slate-200">-</span>
+            </div>
+            <div id="touBreakdownBox" class="hidden bg-slate-800/80 px-3.5 py-2 rounded-xl">
+              <span class="text-slate-400 text-xs block">TOU (On-Peak / Off-Peak)</span>
+              <span id="sumTou" class="font-medium text-xs text-slate-200">-</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="h-80 w-full">
+          <canvas id="usageChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Breakdown Table -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <h3 class="font-semibold text-white mb-3">ตารางรายละเอียด</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase text-slate-400 border-b border-slate-800">
+              <tr>
+                <th class="py-2 px-3">ช่วงเวลา</th>
+                <th class="py-2 px-3 text-right">หน่วยไฟ (kWh)</th>
+                <th id="thChA" class="py-2 px-3 text-right ch-col">Channel A (kWh)</th>
+                <th id="thChB" class="py-2 px-3 text-right ch-col">Channel B (kWh)</th>
+                <th class="py-2 px-3 text-right tou-col hidden">On-Peak (kWh)</th>
+                <th class="py-2 px-3 text-right tou-col hidden">Off-Peak (kWh)</th>
+                <th class="py-2 px-3 text-right">ค่าไฟ (บาท)</th>
+              </tr>
+            </thead>
+            <tbody id="usageTableBody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SETTINGS VIEW ==================== -->
+    <section id="viewSettings" class="hidden space-y-6">
+      <!-- 1. Tariff / TOU Settings -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div>
+          <h2 class="text-lg font-semibold text-white">1. ตั้งค่าอัตราค่าไฟฟ้า (Flat Rate / TOU)</h2>
+          <p class="text-xs text-slate-400">ปรับเปลี่ยนได้ตลอดเวลา ระบบจะคำนวณค่าไฟย้อนหลังตามเวลาจริงของข้อมูลทุกชั่วโมงทันที</p>
+        </div>
+
+        <div class="flex gap-3">
+          <label class="flex items-center gap-2 bg-slate-800 px-4 py-2.5 rounded-xl cursor-pointer">
+            <input type="radio" name="tariffMode" value="flat" onchange="toggleTariffMode()" />
+            <span class="text-sm font-medium">อัตราคงที่ (Flat Rate)</span>
+          </label>
+          <label class="flex items-center gap-2 bg-slate-800 px-4 py-2.5 rounded-xl cursor-pointer">
+            <input type="radio" name="tariffMode" value="tou" onchange="toggleTariffMode()" />
+            <span class="text-sm font-medium">TOU (ตามวันและช่วงเวลา)</span>
+          </label>
+        </div>
+
+        <!-- Flat Rate Panel -->
+        <div id="flatRatePanel" class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">ค่าไฟต่อหน่วย (บาท/kWh)</label>
+            <input id="flatRate" type="number" step="0.01" min="0"
+              class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+        </div>
+
+        <!-- TOU Panel -->
+        <div id="touPanel" class="hidden space-y-4 pt-2 border-t border-slate-800">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">On-Peak (บาท/หน่วย)</label>
+              <input id="touOnPeakRate" type="number" step="0.0001" min="0"
+                class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Off-Peak (บาท/หน่วย)</label>
+              <input id="touOffPeakRate" type="number" step="0.0001" min="0"
+                class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">เริ่ม On-Peak (ชั่วโมง 0-23)</label>
+              <input id="touStartHour" type="number" min="0" max="23"
+                class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">สิ้นสุด On-Peak (ชั่วโมง 0-23)</label>
+              <input id="touEndHour" type="number" min="0" max="23"
+                class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-2">วันที่คิด On-Peak (วันที่ไม่ได้เลือกจะเป็น Off-Peak ทั้งวัน)</label>
+            <div class="flex flex-wrap gap-2 text-sm" id="touDaysContainer">
+              <label class="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-lg"><input type="checkbox" value="0" /> จันทร์</label>
+              <label class="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-lg"><input type="checkbox" value="1" /> อังคาร</label>
+              <label class="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-lg"><input type="checkbox" value="2" /> พุธ</label>
+              <label class="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-lg"><input type="checkbox" value="3" /> พฤหัส</label>
+              <label class="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-lg"><input type="checkbox" value="4" /> ศุกร์</label>
+              <label class="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-lg"><input type="checkbox" value="5" /> เสาร์</label>
+              <label class="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-lg"><input type="checkbox" value="6" /> อาทิตย์</label>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">วันหยุดนักขัตฤกษ์ (Off-Peak ทั้งวัน — ใส่ YYYY-MM-DD บรรทัดละ 1 วัน)</label>
+            <textarea id="touHolidays" rows="3" placeholder="2026-01-01&#10;2026-04-13"
+              class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono"></textarea>
+          </div>
+        </div>
+
+        <!-- Optional Ft & VAT -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-800">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">ค่า Ft เพิ่มเติม (บาท/หน่วย — ใส่ 0 ถ้าไม่คิดแยก)</label>
+            <input id="ftRate" type="number" step="0.0001"
+              class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">VAT (% — เช่น 7 หรือใส่ 0 ถ้าไม่คิดแยก)</label>
+            <input id="vatPercent" type="number" step="0.1" min="0"
+              class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+        </div>
+
+        <div>
+          <button onclick="saveTariff()"
+            class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium transition">
+            บันทึกการตั้งค่าค่าไฟ
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. Tuya Meter Connection -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div>
+          <h2 class="text-lg font-semibold text-white">2. เชื่อมต่อ Tuya Watt Meter (Local LAN)</h2>
+          <p class="text-xs text-slate-400">ใส่ Device ID และ Local Key ที่ได้จาก Tuya IoT Platform / tinytuya wizard</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">IP Address</label>
+            <input id="tuyaIp" type="text" placeholder="192.168.1.100"
+              class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Device ID</label>
+            <input id="tuyaDeviceId" type="text" placeholder="bf1234567890abcdef"
+              class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Local Key</label>
+            <input id="tuyaLocalKey" type="password" placeholder="16-char local key"
+              class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Protocol Version</label>
+            <select id="tuyaVersion" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+              <option value="3.3">3.3</option>
+              <option value="3.4">3.4</option>
+              <option value="3.5">3.5</option>
+              <option value="3.1">3.1</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">รอบการ Sync อัตโนมัติ (นาที)</label>
+            <input id="tuyaInterval" type="number" min="5" max="1440"
+              class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">การอ่านค่า DPS</label>
+            <select id="tuyaPreset" onchange="toggleCustomDps()"
+              class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+              <option value="auto">อัตโนมัติ (รองรับทั้ง PJ1103B, DIN-rail & Smart Plug)</option>
+              <option value="custom">กำหนดหมายเลข DPS เอง</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">ชื่อ Channel A (เช่น ชั้นบน / หลัก)</label>
+            <input id="tuyaChannelAName" type="text" placeholder="Channel A"
+              class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">ชื่อ Channel B (เช่น ชั้นล่าง / แอร์)</label>
+            <input id="tuyaChannelBName" type="text" placeholder="Channel B"
+              class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+        </div>
+
+        <!-- Custom DPS Mapping -->
+        <div id="customDpsPanel" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-800">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Total kWh DP / Scale</label>
+            <div class="flex gap-1.5">
+              <input id="dpTotalKwh" type="text" class="w-1/2 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-sm" />
+              <input id="scaleTotalKwh" type="number" step="0.001" class="w-1/2 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Power (W) DP / Scale</label>
+            <div class="flex gap-1.5">
+              <input id="dpPower" type="text" class="w-1/2 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-sm" />
+              <input id="scalePower" type="number" step="0.001" class="w-1/2 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Voltage (V) DP / Scale</label>
+            <div class="flex gap-1.5">
+              <input id="dpVoltage" type="text" class="w-1/2 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-sm" />
+              <input id="scaleVoltage" type="number" step="0.001" class="w-1/2 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Current (A) DP / Scale</label>
+            <div class="flex gap-1.5">
+              <input id="dpCurrent" type="text" class="w-1/2 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-sm" />
+              <input id="scaleCurrent" type="number" step="0.001" class="w-1/2 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-sm" />
+            </div>
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2 text-sm">
+          <input id="tuyaEnabled" type="checkbox" class="rounded" />
+          <span>เปิดใช้งาน Auto-Sync อัตโนมัติตามรอบเวลา</span>
+        </label>
+
+        <div class="flex flex-wrap gap-2">
+          <button onclick="saveTuya()"
+            class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium transition">
+            บันทึกการตั้งค่า Tuya
+          </button>
+          <button onclick="testTuya()"
+            class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-sm font-medium transition">
+            ทดสอบการเชื่อมต่อ & ดู Raw DPS
+          </button>
+        </div>
+
+        <pre id="tuyaTestOutput" class="hidden bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-300 overflow-x-auto"></pre>
+      </div>
+
+      <!-- 3. Demo Data & Backup -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <h2 class="text-lg font-semibold text-white">3. ทดลองข้อมูลตัวอย่าง & สำรองฐานข้อมูล</h2>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="generateDemo()"
+            class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition">
+            สร้างข้อมูลจำลอง 1 ปี (Demo)
+          </button>
+          <button onclick="clearDemo()"
+            class="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white text-sm font-medium transition">
+            ลบข้อมูลจำลอง
+          </button>
+          <a href="/api/backup/db"
+            class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-sm font-medium transition">
+            ดาวน์โหลด Backup SQLite (.db)
+          </a>
+        </div>
+
+        <!-- Recent Sync Logs -->
+        <div class="pt-2 border-t border-slate-800">
+          <h3 class="text-sm font-semibold text-slate-300 mb-2">ประวัติการ Sync ล่าสุด</h3>
+          <div id="syncLogsList" class="space-y-1 text-xs font-mono text-slate-400 max-h-48 overflow-y-auto"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+fastapi==0.115.6
+uvicorn==0.34.0
+tinytuya==1.15.1
+APScheduler==3.10.4
+pydantic==2.10.4
