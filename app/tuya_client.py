@@ -65,35 +65,39 @@ def parse_tuya_dps(dps: Dict[str, Any], tuya_cfg: Dict[str, Any]) -> Dict[str, O
     current_b_a: Optional[float] = None
     total_kwh_b: Optional[float] = None
 
-    # Always extract dual-channel metrics when PJ1103B DPs are present
+    # Always extract dual-channel metrics when PJ1103B DPs are present.
+    # Use abs() for power and sum Forward + Reverse energy so reversed CT clamps
+    # (e.g. DP 104 == "REVERSE") are always counted accurately without flipping hardware.
+    is_pj1103b = "106" in dps and ("108" in dps or "109" in dps)
     if "101" in dps and _to_float(dps.get("101")) is not None:
-        power_a_w = round(_to_float(dps["101"]) * 0.1, 2)
+        power_a_w = round(abs(_to_float(dps["101"])) * 0.1, 2)
     if "113" in dps and _to_float(dps.get("113")) is not None:
-        current_a_a = round(_to_float(dps["113"]) * 0.001, 3)
+        current_a_a = round(abs(_to_float(dps["113"])) * 0.001, 3)
     if "106" in dps and _to_float(dps.get("106")) is not None:
-        total_kwh_a = round(_to_float(dps["106"]) * 0.01, 4)
+        fwd_a = _to_float(dps["106"]) or 0.0
+        rev_a = _to_float(dps.get("107")) or 0.0
+        total_kwh_a = round((fwd_a + rev_a) * 0.01, 4)
     if "105" in dps and _to_float(dps.get("105")) is not None:
-        power_b_w = round(_to_float(dps["105"]) * 0.1, 2)
+        power_b_w = round(abs(_to_float(dps["105"])) * 0.1, 2)
     if "114" in dps and _to_float(dps.get("114")) is not None:
-        current_b_a = round(_to_float(dps["114"]) * 0.001, 3)
-    if "108" in dps and _to_float(dps.get("108")) is not None:
-        total_kwh_b = round(_to_float(dps["108"]) * 0.01, 4)
+        current_b_a = round(abs(_to_float(dps["114"])) * 0.001, 3)
+    if "108" in dps or "109" in dps:
+        fwd_b = _to_float(dps.get("108")) or 0.0
+        rev_b = _to_float(dps.get("109")) or 0.0
+        total_kwh_b = round((fwd_b + rev_b) * 0.01, 4)
 
     if preset == "auto":
-        # Case 0: Tuya PJ1103B Dual-Channel Energy Meter (DP 112=V*0.1, 113=I*0.001, 115=P*0.1, 130=TotalForwardkWh*0.01)
-        if "112" in dps and "115" in dps and ("130" in dps or "106" in dps):
+        # Case 0: Tuya PJ1103B Dual-Channel Energy Meter (bidirectional-safe)
+        if is_pj1103b and "112" in dps:
             v = _to_float(dps.get("112"))
-            c = _to_float(dps.get("113"))
-            p = _to_float(dps.get("115"))
-            e = _to_float(dps.get("130") if "130" in dps else dps.get("106"))
             if v is not None:
                 voltage_v = round(v * 0.1, 2)
-            if c is not None:
-                current_a = round(c * 0.001, 3)
-            if p is not None:
-                power_w = round(p * 0.1, 2)
-            if e is not None:
-                total_kwh = round(e * 0.01, 4)
+            if current_a_a is not None or current_b_a is not None:
+                current_a = round((current_a_a or 0.0) + (current_b_a or 0.0), 3)
+            if power_a_w is not None or power_b_w is not None:
+                power_w = round((power_a_w or 0.0) + (power_b_w or 0.0), 2)
+            if total_kwh_a is not None or total_kwh_b is not None:
+                total_kwh = round((total_kwh_a or 0.0) + (total_kwh_b or 0.0), 4)
 
         # Case 1: Tuya DIN-rail meter with DP 6 (base64 phase_a) and DP 1 (total_forward_energy * 0.01)
         if voltage_v is None and "6" in dps and isinstance(dps["6"], str):
@@ -138,6 +142,14 @@ def parse_tuya_dps(dps: Dict[str, Any], tuya_cfg: Dict[str, Any]) -> Dict[str, O
         current_a = read_mapped("current_dp", "current_scale", 3)
         power_w = read_mapped("power_dp", "power_scale", 2)
         voltage_v = read_mapped("voltage_dp", "voltage_scale", 2)
+
+        # If custom mode was set to PJ1103B's DP 130/115, still use bidirectional A+B totals
+        if is_pj1103b and str(dps_map.get("total_kwh_dp", "")).strip() == "130":
+            total_kwh = round((total_kwh_a or 0.0) + (total_kwh_b or 0.0), 4)
+        if is_pj1103b and str(dps_map.get("power_dp", "")).strip() == "115":
+            power_w = round((power_a_w or 0.0) + (power_b_w or 0.0), 2)
+        if is_pj1103b and str(dps_map.get("current_dp", "")).strip() == "113":
+            current_a = round((current_a_a or 0.0) + (current_b_a or 0.0), 3)
 
     # For single-channel meters without separate A/B DPs, mirror total into Channel A
     if power_a_w is None and power_b_w is None and power_w is not None:

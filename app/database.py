@@ -183,6 +183,74 @@ def init_db() -> None:
             );
             """
         )
+        # One-time bidirectional backfill for PJ1103B meters (handles reversed CT clamp e.g. DP 104=REVERSE / DP 109)
+        mig_row = conn.execute(
+            "SELECT value FROM settings WHERE key = 'migration_pj1103b_bidir_v1'"
+        ).fetchone()
+        if mig_row is None:
+            tuya_rows = conn.execute(
+                """
+                SELECT id, raw_dps FROM readings
+                WHERE source = 'tuya' AND raw_dps IS NOT NULL
+                ORDER BY timestamp ASC, id ASC
+                """
+            ).fetchall()
+            prev_a = None
+            prev_b = None
+            prev_tot = None
+            for row in tuya_rows:
+                try:
+                    dps = json.loads(row["raw_dps"])
+                except Exception:
+                    continue
+                if "106" not in dps or ("108" not in dps and "109" not in dps):
+                    continue
+                v = round(float(dps["112"]) * 0.1, 2) if "112" in dps else None
+                pa = round(abs(float(dps["101"])) * 0.1, 2) if "101" in dps else 0.0
+                ca = round(abs(float(dps["113"])) * 0.001, 3) if "113" in dps else 0.0
+                ta = round((float(dps.get("106", 0)) + float(dps.get("107", 0))) * 0.01, 4)
+
+                pb = round(abs(float(dps["105"])) * 0.1, 2) if "105" in dps else 0.0
+                cb = round(abs(float(dps["114"])) * 0.001, 3) if "114" in dps else 0.0
+                tb = round((float(dps.get("108", 0)) + float(dps.get("109", 0))) * 0.01, 4)
+
+                p_tot = round(pa + pb, 2)
+                c_tot = round(ca + cb, 3)
+                t_tot = round(ta + tb, 4)
+
+                da = 0.0
+                if prev_a is not None:
+                    da = round(ta - prev_a, 4) if ta >= prev_a else round(ta, 4)
+                db = 0.0
+                if prev_b is not None:
+                    db = round(tb - prev_b, 4) if tb >= prev_b else round(tb, 4)
+                dtot = 0.0
+                if prev_tot is not None:
+                    dtot = round(t_tot - prev_tot, 4) if t_tot >= prev_tot else round(t_tot, 4)
+
+                prev_a, prev_b, prev_tot = ta, tb, t_tot
+
+                conn.execute(
+                    """
+                    UPDATE readings
+                    SET voltage_v = COALESCE(?, voltage_v),
+                        current_a = ?, power_w = ?, total_kwh = ?, kwh_used = ?,
+                        power_a_w = ?, current_a_a = ?, total_kwh_a = ?, kwh_used_a = ?,
+                        power_b_w = ?, current_b_a = ?, total_kwh_b = ?, kwh_used_b = ?
+                    WHERE id = ?
+                    """,
+                    (
+                        v,
+                        c_tot, p_tot, t_tot, max(0.0, dtot),
+                        pa, ca, ta, max(0.0, da),
+                        pb, cb, tb, max(0.0, db),
+                        row["id"],
+                    ),
+                )
+            conn.execute(
+                "INSERT INTO settings (key, value) VALUES ('migration_pj1103b_bidir_v1', 'true')"
+            )
+
         # Seed default settings if missing
         for key, default_val in DEFAULT_SETTINGS.items():
             row = conn.execute(
