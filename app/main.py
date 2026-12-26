@@ -33,7 +33,7 @@ from app.database import (
     update_settings,
 )
 from app.demo_data import generate_demo_readings
-from app.tariff import calculate_reading_cost
+from app.tariff import calculate_reading_cost, compare_normal_vs_tou
 from app.tuya_client import fetch_tuya_meter
 
 STATIC_DIR = BASE_DIR / "static"
@@ -408,6 +408,7 @@ def _aggregate_usage(
     off_peak_kwh = 0.0
     on_peak_cost = 0.0
     off_peak_cost = 0.0
+    compare_items = []
 
     for r in readings:
         ts = r["timestamp"]
@@ -432,6 +433,8 @@ def _aggregate_usage(
         else:
             sel_kwh = kwh_total_row if kwh_total_row > 0 else (kwh_a + kwh_b)
             sel_cost, _, _ = calculate_reading_cost(ts, sel_kwh, tariff_cfg)
+
+        compare_items.append((ts, sel_kwh))
 
         if granularity == "hour":
             bkey = f"{dt.hour:02d}:00"
@@ -499,6 +502,12 @@ def _aggregate_usage(
         "b": (tuya_cfg or {}).get("channel_b_name") or "Channel B",
     }
 
+    comparison = compare_normal_vs_tou(
+        compare_items,
+        tariff_cfg,
+        include_service_charge=(period in ("month", "year")),
+    )
+
     return {
         "period": period,
         "channel": channel,
@@ -509,6 +518,7 @@ def _aggregate_usage(
         "start_hour": start_hour,
         "end_hour": end_hour,
         "tariff_mode": tariff_cfg.get("mode", "flat"),
+        "comparison": comparison,
         "totals": {
             "kwh": round(total_kwh, 3),
             "cost": round(total_cost, 2),

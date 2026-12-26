@@ -154,6 +154,45 @@
         </div>
       </div>
 
+      <!-- Meter Comparison Card: Normal Progressive vs TOU -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-semibold text-white">⚖️ เปรียบเทียบค่าไฟ: หม้อธรรมดา (อัตราก้าวหน้า) vs หม้อ TOU</h2>
+            <p id="cmpMeta" class="text-xs text-slate-400">รวม Ft 0.1623 + VAT 7% (คำนวณตามช่วงข้อมูลและ Channel ที่เลือก)</p>
+          </div>
+          <span id="cmpBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-300">-</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <!-- Normal Progressive -->
+          <div id="cmpNormalCard" class="bg-slate-800/70 border border-slate-700/70 rounded-xl p-4">
+            <div class="text-xs text-slate-400">1. หม้อธรรมดา (อัตราก้าวหน้า)</div>
+            <div id="cmpNormalTotal" class="text-2xl font-bold text-amber-300 mt-1">0.00 บาท</div>
+            <div id="cmpNormalAvg" class="text-xs text-slate-300 mt-1">เฉลี่ย 0.00 บาท/หน่วย</div>
+            <div id="cmpNormalTiers" class="text-[11px] text-slate-400 mt-2">1-200: 0 | 201-400: 0 | 401+: 0 kWh</div>
+          </div>
+
+          <!-- TOU -->
+          <div id="cmpTouCard" class="bg-slate-800/70 border border-slate-700/70 rounded-xl p-4">
+            <div class="text-xs text-slate-400">2. หม้อ TOU (ตามช่วงเวลา)</div>
+            <div id="cmpTouTotal" class="text-2xl font-bold text-sky-300 mt-1">0.00 บาท</div>
+            <div id="cmpTouAvg" class="text-xs text-slate-300 mt-1">เฉลี่ย 0.00 บาท/หน่วย</div>
+            <div id="cmpTouSplit" class="text-[11px] text-slate-400 mt-2">On-Peak: 0% | Off-Peak: 0%</div>
+          </div>
+
+          <!-- Verdict -->
+          <div id="cmpVerdictCard" class="bg-slate-800/70 border border-slate-700/70 rounded-xl p-4 flex flex-col justify-between">
+            <div>
+              <div class="text-xs text-slate-400">สรุปความคุ้มค่า</div>
+              <div id="cmpVerdictTitle" class="text-lg font-bold text-white mt-1">-</div>
+              <div id="cmpVerdictDetail" class="text-xs text-slate-300 mt-1">-</div>
+            </div>
+            <div id="cmpVerdictHint" class="text-[11px] text-slate-400 mt-2">แนะนำดูแบบ "รายเดือน" เพื่อเทียบค่าไฟทั้งบิลแม่นยำที่สุด</div>
+          </div>
+        </div>
+      </div>
+
       <!-- Period Summary + Chart -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">

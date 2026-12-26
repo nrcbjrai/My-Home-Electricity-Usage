@@ -296,8 +296,67 @@ async function loadUsage() {
   document.querySelectorAll(".ch-col").forEach((el) => el.classList.toggle("hidden", !showChCols));
   document.querySelectorAll(".tou-col").forEach((el) => el.classList.toggle("hidden", !isTou));
 
+  renderComparison(data.comparison);
   renderChart();
   renderTable(data);
+}
+
+function renderComparison(cmp) {
+  if (!cmp) return;
+  const fmtMoney = (v) => `${Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} บาท`;
+
+  const svcNote = cmp.include_service_charge
+    ? `รวม Ft ${cmp.ft_rate} + ค่าบริการ ${cmp.service_charge_thb} ฿ (${cmp.months_count} เดือน) + VAT ${cmp.vat_percent}%`
+    : `รวม Ft ${cmp.ft_rate} + VAT ${cmp.vat_percent}% (ยังไม่รวมค่าบริการรายเดือน 24.62 ฿)`;
+  document.getElementById("cmpMeta").textContent = svcNote;
+
+  document.getElementById("cmpNormalTotal").textContent = fmtMoney(cmp.normal.total_thb);
+  document.getElementById("cmpNormalAvg").textContent = `เฉลี่ย ${cmp.normal.avg_rate.toFixed(2)} บาท/หน่วย`;
+  document.getElementById("cmpNormalTiers").textContent =
+    `1-200: ${cmp.normal.tier1_kwh} | 201-400: ${cmp.normal.tier2_kwh} | 401+: ${cmp.normal.tier3_kwh} kWh`;
+
+  document.getElementById("cmpTouTotal").textContent = fmtMoney(cmp.tou.total_thb);
+  document.getElementById("cmpTouAvg").textContent = `เฉลี่ย ${cmp.tou.avg_rate.toFixed(2)} บาท/หน่วย`;
+  document.getElementById("cmpTouSplit").textContent =
+    `On-Peak: ${cmp.tou.on_peak_kwh} kWh (${cmp.tou.on_peak_pct}%) | Off-Peak: ${cmp.tou.off_peak_kwh} kWh (${cmp.tou.off_peak_pct}%)`;
+
+  const normalCard = document.getElementById("cmpNormalCard");
+  const touCard = document.getElementById("cmpTouCard");
+  const badge = document.getElementById("cmpBadge");
+  const vTitle = document.getElementById("cmpVerdictTitle");
+  const vDetail = document.getElementById("cmpVerdictDetail");
+
+  const baseCardCls = "bg-slate-800/70 border rounded-xl p-4";
+  normalCard.className = `${baseCardCls} border-slate-700/70`;
+  touCard.className = `${baseCardCls} border-slate-700/70`;
+
+  if (cmp.total_kwh === 0) {
+    badge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-400";
+    badge.textContent = "ไม่มีข้อมูลในช่วงนี้";
+    vTitle.className = "text-lg font-bold text-slate-400 mt-1";
+    vTitle.textContent = "ยังไม่มีข้อมูลเปรียบเทียบ";
+    vDetail.textContent = "เลือกช่วงเวลาที่มีข้อมูลการใช้ไฟ";
+  } else if (cmp.cheaper === "tou") {
+    touCard.className = `${baseCardCls} border-emerald-500/80 ring-1 ring-emerald-500/40`;
+    badge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-emerald-600/20 text-emerald-300 border border-emerald-500/40";
+    badge.textContent = `หม้อ TOU ประหยัดกว่า ${cmp.savings_pct}%`;
+    vTitle.className = "text-lg font-bold text-emerald-400 mt-1";
+    vTitle.textContent = `หม้อ TOU ถูกกว่า ${fmtMoney(cmp.savings_thb)}`;
+    vDetail.textContent = `ประหยัดได้ ${cmp.savings_pct}% เพราะใช้ไฟช่วง Off-Peak สูงถึง ${cmp.tou.off_peak_pct}%`;
+  } else if (cmp.cheaper === "normal") {
+    normalCard.className = `${baseCardCls} border-amber-500/80 ring-1 ring-amber-500/40`;
+    badge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-amber-600/20 text-amber-300 border border-amber-500/40";
+    badge.textContent = `หม้อธรรมดา ประหยัดกว่า ${cmp.savings_pct}%`;
+    vTitle.className = "text-lg font-bold text-amber-400 mt-1";
+    vTitle.textContent = `หม้อธรรมดา ถูกกว่า ${fmtMoney(cmp.savings_thb)}`;
+    vDetail.textContent = `ประหยัดได้ ${cmp.savings_pct}% เพราะใช้ไฟช่วง On-Peak สูงถึง ${cmp.tou.on_peak_pct}%`;
+  } else {
+    badge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-slate-700 text-slate-200";
+    badge.textContent = "ราคาเท่ากัน";
+    vTitle.className = "text-lg font-bold text-slate-200 mt-1";
+    vTitle.textContent = "จ่ายเท่ากันทั้ง 2 แบบ";
+    vDetail.textContent = "ค่าไฟไม่ต่างกันในช่วงนี้";
+  }
 }
 
 const barValueLabelsPlugin = {
