@@ -74,14 +74,28 @@
 
       <!-- Controls Bar -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-        <!-- Row 1: Period + Date Navigation + Metric/Export -->
+        <!-- Row 1: Period + Quick Time Scope + Date Navigation + Metric/Export -->
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-1.5 bg-slate-800 p-1 rounded-xl text-sm">
-            <button data-period="day" onclick="setPeriod('day')" class="period-btn px-3 py-1.5 rounded-lg font-medium">รายวัน</button>
-            <button data-period="week" onclick="setPeriod('week')" class="period-btn px-3 py-1.5 rounded-lg font-medium">รายสัปดาห์</button>
-            <button data-period="month" onclick="setPeriod('month')" class="period-btn px-3 py-1.5 rounded-lg font-medium">รายเดือน</button>
-            <button data-period="year" onclick="setPeriod('year')" class="period-btn px-3 py-1.5 rounded-lg font-medium">รายปี</button>
-            <button data-period="custom" onclick="setPeriod('custom')" class="period-btn px-3 py-1.5 rounded-lg font-medium">กำหนดช่วงวัน</button>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center gap-1.5 bg-slate-800 p-1 rounded-xl text-sm">
+              <button data-period="day" onclick="setPeriod('day')" class="period-btn px-3 py-1.5 rounded-lg font-medium">รายวัน</button>
+              <button data-period="week" onclick="setPeriod('week')" class="period-btn px-3 py-1.5 rounded-lg font-medium">รายสัปดาห์</button>
+              <button data-period="month" onclick="setPeriod('month')" class="period-btn px-3 py-1.5 rounded-lg font-medium">รายเดือน</button>
+              <button data-period="year" onclick="setPeriod('year')" class="period-btn px-3 py-1.5 rounded-lg font-medium">รายปี</button>
+              <button data-period="custom" onclick="setPeriod('custom')" class="period-btn px-3 py-1.5 rounded-lg font-medium">กำหนดช่วงวัน</button>
+            </div>
+            <div class="flex items-center gap-1 bg-slate-800 p-1 rounded-xl text-xs sm:text-sm">
+              <button data-hour-preset="on_peak" onclick="toggleHourPreset('on_peak')"
+                class="hour-preset-btn px-2.5 py-1.5 rounded-lg font-medium text-orange-300 hover:text-white transition"
+                title="กรองเฉพาะช่วง 09:00 – 22:00">
+                ⚡ On-Peak (09-22)
+              </button>
+              <button data-hour-preset="off_peak" onclick="toggleHourPreset('off_peak')"
+                class="hour-preset-btn px-2.5 py-1.5 rounded-lg font-medium text-cyan-300 hover:text-white transition"
+                title="กรองเฉพาะช่วง 22:00 – 09:00">
+                🌙 Off-Peak (22-09)
+              </button>
+            </div>
           </div>
 
           <!-- Standard Date Navigator -->
@@ -130,10 +144,10 @@
 
           <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
             <span class="text-slate-400">ช่วงเวลา:</span>
-            <select id="startHourFilter" onchange="loadUsage()"
+            <select id="startHourFilter" onchange="onHourFilterChange()"
               class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-white"></select>
             <span class="text-slate-400">ถึง</span>
-            <select id="endHourFilter" onchange="loadUsage()"
+            <select id="endHourFilter" onchange="onHourFilterChange()"
               class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-white"></select>
             <button onclick="resetHourFilter()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">ทั้งวัน</button>
           </div>

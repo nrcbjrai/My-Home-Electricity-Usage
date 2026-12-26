@@ -472,10 +472,14 @@ def _aggregate_usage(
             off_peak_kwh += sel_kwh
             off_peak_cost += sel_cost
 
-    # If filtering by hour window on a single day, trim buckets to only matching hours
+    # If filtering by hour window on hourly views, trim buckets to only matching hours
     if granularity == "hour" and not (start_hour == 0 and end_hour == 23):
         buckets = [
             b for b in buckets if _hour_in_window(int(b["key"][:2]), start_hour, end_hour)
+        ]
+    elif granularity == "day_hour" and not (start_hour == 0 and end_hour == 23):
+        buckets = [
+            b for b in buckets if _hour_in_window(int(b["key"][11:13]), start_hour, end_hour)
         ]
 
     for b in buckets:

@@ -92,9 +92,62 @@ function initHourFilters() {
   endSel.value = "23";
 }
 
+function updateHourPresetButtons() {
+  const s = document.getElementById("startHourFilter").value;
+  const e = document.getElementById("endHourFilter").value;
+  let activePreset = "";
+  if (s === "9" && e === "21") activePreset = "on_peak";
+  else if (s === "22" && e === "8") activePreset = "off_peak";
+
+  document.querySelectorAll(".hour-preset-btn").forEach((btn) => {
+    const preset = btn.dataset.hourPreset;
+    if (preset === "on_peak") {
+      btn.className =
+        activePreset === "on_peak"
+          ? "hour-preset-btn px-2.5 py-1.5 rounded-lg font-medium bg-orange-600 text-white transition"
+          : "hour-preset-btn px-2.5 py-1.5 rounded-lg font-medium text-orange-300 hover:text-white transition";
+    } else if (preset === "off_peak") {
+      btn.className =
+        activePreset === "off_peak"
+          ? "hour-preset-btn px-2.5 py-1.5 rounded-lg font-medium bg-cyan-600 text-white transition"
+          : "hour-preset-btn px-2.5 py-1.5 rounded-lg font-medium text-cyan-300 hover:text-white transition";
+    }
+  });
+}
+
+function toggleHourPreset(preset) {
+  const startSel = document.getElementById("startHourFilter");
+  const endSel = document.getElementById("endHourFilter");
+  if (preset === "on_peak") {
+    if (startSel.value === "9" && endSel.value === "21") {
+      startSel.value = "0";
+      endSel.value = "23";
+    } else {
+      startSel.value = "9";
+      endSel.value = "21";
+    }
+  } else if (preset === "off_peak") {
+    if (startSel.value === "22" && endSel.value === "8") {
+      startSel.value = "0";
+      endSel.value = "23";
+    } else {
+      startSel.value = "22";
+      endSel.value = "8";
+    }
+  }
+  updateHourPresetButtons();
+  loadUsage();
+}
+
+function onHourFilterChange() {
+  updateHourPresetButtons();
+  loadUsage();
+}
+
 function resetHourFilter() {
   document.getElementById("startHourFilter").value = "0";
   document.getElementById("endHourFilter").value = "23";
+  updateHourPresetButtons();
   loadUsage();
 }
 
