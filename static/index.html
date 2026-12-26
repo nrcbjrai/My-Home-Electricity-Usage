@@ -98,13 +98,32 @@
             </div>
           </div>
 
-          <!-- Standard Date Navigator -->
+          <!-- Standard Date / Month / Year Navigator -->
           <div id="singleDateNav" class="flex flex-wrap items-center gap-2">
             <button onclick="shiftDate(-1)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm">◀ ก่อนหน้า</button>
             <input id="datePicker" type="date" onchange="onDatePick()"
               class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white" />
+            <div id="monthYearPicker" class="hidden flex items-center gap-1.5">
+              <select id="monthSelect" onchange="onMonthYearPick()"
+                class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white">
+                <option value="0">มกราคม</option>
+                <option value="1">กุมภาพันธ์</option>
+                <option value="2">มีนาคม</option>
+                <option value="3">เมษายน</option>
+                <option value="4">พฤษภาคม</option>
+                <option value="5">มิถุนายน</option>
+                <option value="6">กรกฎาคม</option>
+                <option value="7">สิงหาคม</option>
+                <option value="8">กันยายน</option>
+                <option value="9">ตุลาคม</option>
+                <option value="10">พฤศจิกายน</option>
+                <option value="11">ธันวาคม</option>
+              </select>
+              <select id="yearSelect" onchange="onMonthYearPick()"
+                class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white"></select>
+            </div>
             <button onclick="shiftDate(1)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm">ถัดไป ▶</button>
-            <button onclick="goToday()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm text-sky-400">วันนี้</button>
+            <button id="btnGoToday" onclick="goToday()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm text-sky-400">วันนี้</button>
           </div>
 
           <!-- Custom Date Range Navigator -->

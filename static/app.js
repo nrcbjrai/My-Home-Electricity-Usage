@@ -46,6 +46,32 @@ function switchTab(tab) {
   }
 }
 
+function initYearOptions() {
+  const sel = document.getElementById("yearSelect");
+  sel.replaceChildren();
+  const thisYear = new Date().getFullYear();
+  for (let y = thisYear - 3; y <= thisYear + 2; y++) {
+    const opt = document.createElement("option");
+    opt.value = String(y);
+    opt.textContent = String(y);
+    sel.appendChild(opt);
+  }
+}
+
+function syncDateInputs() {
+  document.getElementById("datePicker").value = formatDateInput(currentDate);
+  document.getElementById("monthSelect").value = String(currentDate.getMonth());
+  const yStr = String(currentDate.getFullYear());
+  const ySel = document.getElementById("yearSelect");
+  if (!Array.from(ySel.options).some((o) => o.value === yStr)) {
+    const opt = document.createElement("option");
+    opt.value = yStr;
+    opt.textContent = yStr;
+    ySel.appendChild(opt);
+  }
+  ySel.value = yStr;
+}
+
 function setPeriod(period) {
   currentPeriod = period;
   document.querySelectorAll(".period-btn").forEach((btn) => {
@@ -55,8 +81,26 @@ function setPeriod(period) {
       : "period-btn px-3 py-1.5 rounded-lg font-medium text-slate-300 hover:text-white";
   });
   const isCustom = period === "custom";
+  const isMonth = period === "month";
+  const isYear = period === "year";
   document.getElementById("singleDateNav").classList.toggle("hidden", isCustom);
   document.getElementById("customRangeNav").classList.toggle("hidden", !isCustom);
+  document.getElementById("datePicker").classList.toggle("hidden", isMonth || isYear);
+  document.getElementById("monthYearPicker").classList.toggle("hidden", !(isMonth || isYear));
+  document.getElementById("monthSelect").classList.toggle("hidden", isYear);
+
+  const btnToday = document.getElementById("btnGoToday");
+  btnToday.textContent = isMonth ? "เดือนนี้" : isYear ? "ปีนี้" : "วันนี้";
+
+  syncDateInputs();
+  loadUsage();
+}
+
+function onMonthYearPick() {
+  const y = Number(document.getElementById("yearSelect").value);
+  const m = Number(document.getElementById("monthSelect").value);
+  currentDate = new Date(y, m, 1);
+  syncDateInputs();
   loadUsage();
 }
 
@@ -167,16 +211,21 @@ function shiftDate(delta) {
   const d = new Date(currentDate);
   if (currentPeriod === "day") d.setDate(d.getDate() + delta);
   else if (currentPeriod === "week") d.setDate(d.getDate() + delta * 7);
-  else if (currentPeriod === "month") d.setMonth(d.getMonth() + delta);
-  else if (currentPeriod === "year") d.setFullYear(d.getFullYear() + delta);
+  else if (currentPeriod === "month") {
+    d.setDate(1);
+    d.setMonth(d.getMonth() + delta);
+  } else if (currentPeriod === "year") {
+    d.setDate(1);
+    d.setFullYear(d.getFullYear() + delta);
+  }
   currentDate = d;
-  document.getElementById("datePicker").value = formatDateInput(currentDate);
+  syncDateInputs();
   loadUsage();
 }
 
 function goToday() {
   currentDate = new Date();
-  document.getElementById("datePicker").value = formatDateInput(currentDate);
+  syncDateInputs();
   loadUsage();
 }
 
@@ -184,6 +233,7 @@ function onDatePick() {
   const val = document.getElementById("datePicker").value;
   if (val) {
     currentDate = new Date(val + "T00:00:00");
+    syncDateInputs();
     loadUsage();
   }
 }
@@ -767,8 +817,9 @@ async function loadSyncLogs() {
 }
 
 // Init
+initYearOptions();
 initHourFilters();
-document.getElementById("datePicker").value = formatDateInput(currentDate);
+syncDateInputs();
 const weekAgo = new Date(currentDate);
 weekAgo.setDate(weekAgo.getDate() - 6);
 document.getElementById("startDatePicker").value = formatDateInput(weekAgo);
