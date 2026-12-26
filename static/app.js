@@ -672,24 +672,6 @@ async function testTuya() {
   else showToast(data.error || "เชื่อมต่อไม่สำเร็จ", "error");
 }
 
-async function generateDemo() {
-  const res = await fetch("/api/demo/generate?days=365", { method: "POST" });
-  const data = await res.json();
-  if (data.ok) {
-    showToast(`สร้างข้อมูลจำลอง ${data.inserted.toLocaleString()} ชม. (${data.days} วัน) แล้ว`, "success");
-    loadDashboard();
-  }
-}
-
-async function clearDemo() {
-  const res = await fetch("/api/demo/clear", { method: "DELETE" });
-  const data = await res.json();
-  if (data.ok) {
-    showToast(`ลบข้อมูลจำลอง ${data.deleted.toLocaleString()} รายการแล้ว`, "info");
-    loadDashboard();
-  }
-}
-
 async function loadSyncLogs() {
   const res = await fetch("/api/sync/logs?limit=15");
   const data = await res.json();

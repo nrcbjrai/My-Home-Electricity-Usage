@@ -412,18 +412,10 @@
         <pre id="tuyaTestOutput" class="hidden bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-300 overflow-x-auto"></pre>
       </div>
 
-      <!-- 3. Demo Data & Backup -->
+      <!-- 3. Backup & Sync Logs -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-        <h2 class="text-lg font-semibold text-white">3. ทดลองข้อมูลตัวอย่าง & สำรองฐานข้อมูล</h2>
+        <h2 class="text-lg font-semibold text-white">3. สำรองฐานข้อมูล & ประวัติการ Sync</h2>
         <div class="flex flex-wrap gap-2">
-          <button onclick="generateDemo()"
-            class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition">
-            สร้างข้อมูลจำลอง 1 ปี (Demo)
-          </button>
-          <button onclick="clearDemo()"
-            class="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white text-sm font-medium transition">
-            ลบข้อมูลจำลอง
-          </button>
           <a href="/api/backup/db"
             class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-sm font-medium transition">
             ดาวน์โหลด Backup SQLite (.db)
